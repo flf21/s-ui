@@ -6,8 +6,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/admin8800/s-ui/app"
-	"github.com/admin8800/s-ui/cmd"
+	"github.com/flf21/s-ui/app"
+	"github.com/flf21/s-ui/cmd"
 )
 
 func runApp() {

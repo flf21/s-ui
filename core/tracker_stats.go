@@ -6,9 +6,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/admin8800/s-ui/database/model"
+	"github.com/flf21/s-ui/database/model"
 
 	"github.com/sagernet/sing-box/adapter"
+	"github.com/sagernet/sing-tun"
 	"github.com/sagernet/sing/common/atomic"
 	"github.com/sagernet/sing/common/bufio"
 	"github.com/sagernet/sing/common/network"
@@ -81,6 +82,45 @@ func (c *StatsTracker) RoutedConnection(ctx context.Context, conn net.Conn, meta
 func (c *StatsTracker) RoutedPacketConnection(ctx context.Context, conn network.PacketConn, metadata adapter.InboundContext, matchedRule adapter.Rule, matchOutbound adapter.Outbound) network.PacketConn {
 	readCounter, writeCounter := c.getReadCounters(metadata.Inbound, matchOutbound.Tag(), metadata.User)
 	return bufio.NewInt64CounterPacketConn(conn, readCounter, nil, writeCounter, nil)
+}
+
+func (c *StatsTracker) RoutedFlow(ctx context.Context, metadata adapter.InboundContext, matchedRule adapter.Rule, matchOutbound adapter.Outbound) tun.FlowTracker {
+	readCounter, writeCounter := c.getReadCounters(metadata.Inbound, matchOutbound.Tag(), metadata.User)
+	if len(readCounter) == 0 && len(writeCounter) == 0 {
+		return nil
+	}
+	return &statsFlowTracker{
+		uplinkCounter:   readCounter,
+		downlinkCounter: writeCounter,
+	}
+}
+
+var _ tun.FlowTracker = (*statsFlowTracker)(nil)
+
+type statsFlowTracker struct {
+	uplinkCounter   []*atomic.Int64
+	downlinkCounter []*atomic.Int64
+}
+
+func (t *statsFlowTracker) AttachFlow(handle tun.FlowHandle) {
+}
+
+func (t *statsFlowTracker) CountForward(n int) {
+	for _, counter := range t.uplinkCounter {
+		counter.Add(int64(n))
+	}
+}
+
+func (t *statsFlowTracker) CountReverse(n int) {
+	for _, counter := range t.downlinkCounter {
+		counter.Add(int64(n))
+	}
+}
+
+func (t *statsFlowTracker) FlowEstablished() {
+}
+
+func (t *statsFlowTracker) CloseFlow(reason tun.FlowCloseReason) {
 }
 
 func (c *StatsTracker) GetStats() *[]model.Stats {

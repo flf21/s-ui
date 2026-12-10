@@ -2,8 +2,9 @@ package api
 
 import (
 	"encoding/gob"
+	"net/http"
 
-	"github.com/admin8800/s-ui/database/model"
+	"github.com/flf21/s-ui/database/model"
 
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
@@ -19,8 +20,10 @@ func init() {
 
 func SetLoginUser(c *gin.Context, userName string, maxAge int) error {
 	options := sessions.Options{
-		Path:   "/",
-		Secure: false,
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   c.Request.TLS != nil,
 	}
 	if maxAge > 0 {
 		options.MaxAge = maxAge * 60
@@ -62,8 +65,11 @@ func ClearSession(c *gin.Context) {
 	s := sessions.Default(c)
 	s.Clear()
 	s.Options(sessions.Options{
-		Path:   "/",
-		MaxAge: -1,
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   c.Request.TLS != nil,
+		MaxAge:   -1,
 	})
 	s.Save()
 }

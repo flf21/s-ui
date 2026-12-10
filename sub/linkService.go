@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/admin8800/s-ui/logger"
-	"github.com/admin8800/s-ui/util"
+	"github.com/flf21/s-ui/logger"
+	"github.com/flf21/s-ui/util"
 )
 
 type Link struct {

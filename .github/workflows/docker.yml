@@ -6,7 +6,7 @@ on:
       tag:
         description: "发布标签"
         required: true
-        default: "v1.4.1"
+        default: "v1.5.0"
         type: string
 
 permissions:

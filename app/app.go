@@ -3,14 +3,14 @@ package app
 import (
 	"log"
 
-	"github.com/admin8800/s-ui/config"
-	"github.com/admin8800/s-ui/core"
-	"github.com/admin8800/s-ui/cronjob"
-	"github.com/admin8800/s-ui/database"
-	"github.com/admin8800/s-ui/logger"
-	"github.com/admin8800/s-ui/service"
-	"github.com/admin8800/s-ui/sub"
-	"github.com/admin8800/s-ui/web"
+	"github.com/flf21/s-ui/config"
+	"github.com/flf21/s-ui/core"
+	"github.com/flf21/s-ui/cronjob"
+	"github.com/flf21/s-ui/database"
+	"github.com/flf21/s-ui/logger"
+	"github.com/flf21/s-ui/service"
+	"github.com/flf21/s-ui/sub"
+	"github.com/flf21/s-ui/web"
 
 	"github.com/op/go-logging"
 )

@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/admin8800/s-ui/database"
-	"github.com/admin8800/s-ui/database/model"
-	"github.com/admin8800/s-ui/logger"
-	"github.com/admin8800/s-ui/util/common"
+	"github.com/flf21/s-ui/database"
+	"github.com/flf21/s-ui/database/model"
+	"github.com/flf21/s-ui/logger"
+	"github.com/flf21/s-ui/util/common"
 )
 
 type UserService struct {
@@ -105,7 +105,7 @@ func (s *UserService) ChangePass(id string, oldPass string, newUser string, newP
 func (s *UserService) LoadTokens() ([]byte, error) {
 	db := database.GetDB()
 	var tokens []model.Tokens
-	err := db.Model(model.Tokens{}).Preload("User").Where("expiry == 0 or expiry > ?", time.Now().Unix()).Find(&tokens).Error
+	err := db.Model(model.Tokens{}).Preload("User").Where("expiry = 0 OR expiry > ?", time.Now().Unix()).Find(&tokens).Error
 	if err != nil {
 		return nil, err
 	}
@@ -126,7 +126,7 @@ func (s *UserService) GetUserTokens(username string) (*[]model.Tokens, error) {
 	var token []model.Tokens
 	err := db.Model(model.Tokens{}).Select("id,desc,'****' as token,expiry,user_id").Where("user_id = (select id from users where username = ?)", username).Find(&token).Error
 	if err != nil && !database.IsNotFound(err) {
-		println(err.Error())
+		logger.Warning("get user tokens err:", err)
 		return nil, err
 	}
 	return &token, nil

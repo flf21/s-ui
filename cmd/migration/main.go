@@ -5,7 +5,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/admin8800/s-ui/config"
+	"github.com/flf21/s-ui/config"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

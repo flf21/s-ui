@@ -3,7 +3,7 @@ package util
 import (
 	"fmt"
 
-	"github.com/admin8800/s-ui/database/model"
+	"github.com/flf21/s-ui/database/model"
 )
 
 func GetHeaders(client *model.Client, updateInterval int) []string {

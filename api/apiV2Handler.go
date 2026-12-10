@@ -1,11 +1,13 @@
 package api
 
 import (
+	"crypto/subtle"
 	"encoding/json"
+	"sync"
 	"time"
 
-	"github.com/admin8800/s-ui/logger"
-	"github.com/admin8800/s-ui/util/common"
+	"github.com/flf21/s-ui/logger"
+	"github.com/flf21/s-ui/util/common"
 
 	"github.com/gin-gonic/gin"
 )
@@ -18,7 +20,8 @@ type TokenInMemory struct {
 
 type APIv2Handler struct {
 	ApiService
-	tokens *[]TokenInMemory
+	mu     sync.RWMutex
+	tokens []TokenInMemory
 }
 
 func NewAPIv2Handler(g *gin.RouterGroup) *APIv2Handler {
@@ -97,16 +100,39 @@ func (a *APIv2Handler) getHandler(c *gin.Context) {
 
 func (a *APIv2Handler) findUsername(c *gin.Context) string {
 	token := c.Request.Header.Get("Token")
-	for index, t := range *a.tokens {
-		if t.Expiry > 0 && t.Expiry < time.Now().Unix() {
-			(*a.tokens) = append((*a.tokens)[:index], (*a.tokens)[index+1:]...)
+	if token == "" {
+		return ""
+	}
+	now := time.Now().Unix()
+
+	a.mu.RLock()
+	var username string
+	hasExpired := false
+	for _, t := range a.tokens {
+		if t.Expiry > 0 && t.Expiry < now {
+			hasExpired = true
 			continue
 		}
-		if t.Token == token {
-			return t.Username
+		if len(t.Token) == len(token) && subtle.ConstantTimeCompare([]byte(t.Token), []byte(token)) == 1 {
+			username = t.Username
+			break
 		}
 	}
-	return ""
+	a.mu.RUnlock()
+
+	if hasExpired {
+		a.mu.Lock()
+		active := a.tokens[:0]
+		for _, t := range a.tokens {
+			if t.Expiry == 0 || t.Expiry >= now {
+				active = append(active, t)
+			}
+		}
+		a.tokens = active
+		a.mu.Unlock()
+	}
+
+	return username
 }
 
 func (a *APIv2Handler) checkToken(c *gin.Context) {
@@ -126,8 +152,11 @@ func (a *APIv2Handler) ReloadTokens() {
 		err = json.Unmarshal(tokens, &newTokens)
 		if err != nil {
 			logger.Error("unable to load tokens: ", err)
+			return
 		}
-		a.tokens = &newTokens
+		a.mu.Lock()
+		a.tokens = newTokens
+		a.mu.Unlock()
 	} else {
 		logger.Error("unable to load tokens: ", err)
 	}

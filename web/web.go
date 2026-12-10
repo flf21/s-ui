@@ -13,12 +13,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/admin8800/s-ui/api"
-	"github.com/admin8800/s-ui/config"
-	"github.com/admin8800/s-ui/logger"
-	"github.com/admin8800/s-ui/middleware"
-	"github.com/admin8800/s-ui/network"
-	"github.com/admin8800/s-ui/service"
+	"github.com/flf21/s-ui/api"
+	"github.com/flf21/s-ui/config"
+	"github.com/flf21/s-ui/logger"
+	"github.com/flf21/s-ui/middleware"
+	"github.com/flf21/s-ui/network"
+	"github.com/flf21/s-ui/service"
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-contrib/sessions"
@@ -99,7 +99,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	// Serve the assets folder
 	assetsFS, err := fs.Sub(content, "html/assets")
 	if err != nil {
-		panic(err)
+		return nil, err
 	}
 
 	engine.StaticFS(assetsBasePath, http.FS(assetsFS))
@@ -190,7 +190,8 @@ func (s *Server) Start() (err error) {
 	s.listener = listener
 
 	s.httpServer = &http.Server{
-		Handler: engine,
+		Handler:           engine,
+		ReadHeaderTimeout: 10 * time.Second,
 	}
 
 	go func() {

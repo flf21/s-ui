@@ -2,8 +2,9 @@ package core
 
 import (
 	"context"
+	"sync"
 
-	"github.com/admin8800/s-ui/logger"
+	"github.com/flf21/s-ui/logger"
 
 	sb "github.com/sagernet/sing-box"
 	"github.com/sagernet/sing-box/adapter"
@@ -26,13 +27,22 @@ var (
 )
 
 type Core struct {
+	mu        sync.RWMutex
 	isRunning bool
 	instance  *Box
 }
 
 func NewCore() *Core {
 	globalCtx = context.Background()
-	globalCtx = sb.Context(globalCtx, InboundRegistry(), OutboundRegistry(), EndpointRegistry(), DNSTransportRegistry(), ServiceRegistry())
+	globalCtx = sb.Context(
+		globalCtx,
+		InboundRegistry(),
+		OutboundRegistry(),
+		EndpointRegistry(),
+		DNSTransportRegistry(),
+		ServiceRegistry(),
+		CertificateProviderRegistry(),
+	)
 	return &Core{
 		isRunning: false,
 		instance:  nil,
@@ -40,21 +50,29 @@ func NewCore() *Core {
 }
 
 func (c *Core) GetCtx() context.Context {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	return globalCtx
 }
 
 func (c *Core) GetInstance() *Box {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	return c.instance
 }
 
 func (c *Core) Start(sbConfig []byte) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
 	var opt option.Options
 	err := opt.UnmarshalJSONContext(globalCtx, sbConfig)
 	if err != nil {
 		logger.Error("Unmarshal config err:", err.Error())
+		return err
 	}
 
-	c.instance, err = NewBox(Options{
+	instance, err := NewBox(Options{
 		Context: globalCtx,
 		Options: opt,
 	})
@@ -62,13 +80,13 @@ func (c *Core) Start(sbConfig []byte) error {
 		return err
 	}
 
-	err = c.instance.Start()
+	err = instance.Start()
 	if err != nil {
-		_ = c.instance.Close()
-		c.instance = nil
+		_ = instance.Close()
 		return err
 	}
 
+	c.instance = instance
 	globalCtx = service.ContextWith(globalCtx, c)
 	inbound_manager = service.FromContext[adapter.InboundManager](globalCtx)
 	outbound_manager = service.FromContext[adapter.OutboundManager](globalCtx)
@@ -81,6 +99,9 @@ func (c *Core) Start(sbConfig []byte) error {
 }
 
 func (c *Core) Stop() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
 	c.isRunning = false
 	if c.instance == nil {
 		return nil
@@ -91,5 +112,7 @@ func (c *Core) Stop() error {
 }
 
 func (c *Core) IsRunning() bool {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	return c.isRunning
 }

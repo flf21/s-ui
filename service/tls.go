@@ -3,16 +3,15 @@ package service
 import (
 	"encoding/json"
 
-	"github.com/admin8800/s-ui/database"
-	"github.com/admin8800/s-ui/database/model"
-	"github.com/admin8800/s-ui/util/common"
+	"github.com/flf21/s-ui/database"
+	"github.com/flf21/s-ui/database/model"
+	"github.com/flf21/s-ui/util/common"
 
 	"gorm.io/gorm"
 )
 
 type TlsService struct {
 	InboundService
-	ServicesService
 }
 
 func (s *TlsService) GetAll() ([]model.Tls, error) {
@@ -58,21 +57,6 @@ func (s *TlsService) Save(tx *gorm.DB, action string, data json.RawMessage, host
 				err = s.InboundService.UpdateOutJsons(tx, inboundIds, hostname)
 				if err != nil {
 					return common.NewError("unable to update out_json of inbounds: ", err.Error())
-				}
-				err = s.InboundService.RestartInbounds(tx, inboundIds)
-				if err != nil {
-					return err
-				}
-			}
-			var serviceIds []uint
-			err = tx.Model(model.Service{}).Where("tls_id = ?", tls.Id).Scan(&serviceIds).Error
-			if err != nil {
-				return err
-			}
-			if len(serviceIds) > 0 {
-				err = s.ServicesService.RestartServices(tx, serviceIds)
-				if err != nil {
-					return err
 				}
 			}
 		}

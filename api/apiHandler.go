@@ -3,7 +3,7 @@ package api
 import (
 	"strings"
 
-	"github.com/admin8800/s-ui/util/common"
+	"github.com/flf21/s-ui/util/common"
 
 	"github.com/gin-gonic/gin"
 )
@@ -23,7 +23,7 @@ func NewAPIHandler(g *gin.RouterGroup, a2 *APIv2Handler) {
 func (a *APIHandler) initRouter(g *gin.RouterGroup) {
 	g.Use(func(c *gin.Context) {
 		path := c.Request.URL.Path
-		if !strings.HasSuffix(path, "login") && !strings.HasSuffix(path, "logout") {
+		if !strings.HasSuffix(path, "/login") && !strings.HasSuffix(path, "/logout") {
 			checkLogin(c)
 		}
 	})
